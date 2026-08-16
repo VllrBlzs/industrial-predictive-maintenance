@@ -1,0 +1,32 @@
+# Secrets
+.env
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local installers / tools
+*.msi
+*.msix
+*.exe
+
+# Downloaded archives
+*.zip
+
+# Local / temporary duplicate files
+*.tmp
+
+# Local environment
+.venv/
+venv/
+
+# n8n raw exports with local credentials / personal configuration
+Predictive Maintenance ML Workflow.json
+My workflow.json

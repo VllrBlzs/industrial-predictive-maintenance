@@ -1,0 +1,21 @@
+﻿.env
+.git
+.gitignore
+
+__pycache__/
+.pytest_cache/
+*.pyc
+
+notebooks/
+tests/
+
+*.msi
+*.msix
+*.exe
+*.zip
+
+models/random_forest_model_retrained.joblib
+models/training_report.json
+
+Predictive Maintenance ML Workflow.json
+My workflow.json

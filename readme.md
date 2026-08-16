@@ -65,6 +65,27 @@ The demonstrator currently uses:
 
 ---
 
+## System Preview
+
+### Monitoring Dashboard
+
+![Monitoring dashboard](docs/images/dashboard-overview.png)
+
+### Automation Workflow
+
+![n8n automation workflow](docs/images/n8n-workflow.png)
+
+### FastAPI Interface
+
+![FastAPI Swagger interface](docs/images/swagger-api.png)
+
+### Docker Services
+
+![Docker services](docs/images/docker-services.png)
+
+For a more detailed technical description, see
+[`docs/architecture.md`](docs/architecture.md).
+
 ## System Architecture
 
 The external automation workflow communicates with the locally hosted API

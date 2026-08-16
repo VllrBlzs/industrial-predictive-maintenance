@@ -1,0 +1,889 @@
+{
+  "name": "Predictive Maintenance ML Workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "17f666a7-0b90-467a-b8cf-c2a41baf89ab",
+      "name": "Manual Trigger"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e5e2b584-4d89-4700-8cb7-b363e3318085",
+              "name": "air_temperature",
+              "value": 302,
+              "type": "number"
+            },
+            {
+              "id": "452d8100-41be-4daa-b03a-81dc081cc35f",
+              "name": "process_temperature",
+              "value": 300,
+              "type": "number"
+            },
+            {
+              "id": "c5c6c838-abd0-4afc-9c8d-cdc7db340b17",
+              "name": "Type",
+              "value": "M",
+              "type": "string"
+            },
+            {
+              "id": "a17f3aa2-c97c-4e90-9033-66fdff749336",
+              "name": "rotational_speed",
+              "value": 1350,
+              "type": "number"
+            },
+            {
+              "id": "c05ba1da-f794-4ce6-a8b0-eab05133d9f1",
+              "name": "torque",
+              "value": 50,
+              "type": "number"
+            },
+            {
+              "id": "27b8cba8-251b-4e09-97fa-6eb0961027e8",
+              "name": "tool_wear",
+              "value": 126,
+              "type": "number"
+            },
+            {
+              "id": "31ec6936-3a12-4fab-85d1-2e9e1df57059",
+              "name": "machine_id",
+              "value": "MACHINE-001",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        -16
+      ],
+      "id": "fcbc7f8a-282b-44d3-a6ba-1a985d898ce0",
+      "name": "Machine Input"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-API-HOST.example.com/predict",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "Type",
+              "value": "={{$json.Type}}"
+            },
+            {
+              "name": "air_temperature",
+              "value": "={{$json.air_temperature}}"
+            },
+            {
+              "name": "process_temperature",
+              "value": "={{$json.process_temperature}}"
+            },
+            {
+              "name": "rotational_speed",
+              "value": "={{$json.rotational_speed}}"
+            },
+            {
+              "name": "torque",
+              "value": "={{$json.torque}}"
+            },
+            {
+              "name": "tool_wear",
+              "value": "={{$json.tool_wear}}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        400,
+        32
+      ],
+      "id": "ff2cadc0-d03c-4e58-9e86-d5341e204863",
+      "name": "Predict Failure Risk",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{$json.risk_level}}",
+                    "rightValue": "low",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "e02a4652-46bf-49cb-860e-b4b2ccd27b0e"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "51dfce83-ff50-42f2-8809-e0b84d77283f",
+                    "leftValue": "={{$json.risk_level}}",
+                    "rightValue": "medium",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "c167083d-4a1e-40b6-9a57-79007bf6fa35",
+                    "leftValue": "={{$json.risk_level}}",
+                    "rightValue": "high",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "99fadcd0-2d76-4a10-b46e-91c08b6055e5",
+                    "leftValue": "={{$json.risk_level}}",
+                    "rightValue": "critical",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        896,
+        0
+      ],
+      "id": "9a9f9fe8-0278-4cbe-b86b-60f63f4b96d5",
+      "name": "Route by Risk Level"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "326a3837-d4f7-48d7-bf20-8547937af8d8",
+              "name": "action",
+              "value": "Log only",
+              "type": "string"
+            },
+            {
+              "id": "b8abbdb8-037c-4432-8530-fe5ad452c5e0",
+              "name": "maintenance_priority",
+              "value": "none",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1168,
+        -128
+      ],
+      "id": "744cda04-807f-4f54-bd44-a48d1139e88d",
+      "name": "LOW - Log Only"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "326a3837-d4f7-48d7-bf20-8547937af8d8",
+              "name": "action",
+              "value": "Add to monitoring list",
+              "type": "string"
+            },
+            {
+              "id": "7409832f-e441-481c-ad51-0b4a144cec79",
+              "name": "maintenance_priority",
+              "value": "normal",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1168,
+        16
+      ],
+      "id": "c77d1ab5-edcd-40fa-97da-30bcbc8e1f10",
+      "name": "MEDIUM - Monitoring"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a54f8ee5-8781-40ff-bd9b-0b162635ae1f",
+              "name": "action",
+              "value": "Create maintenance warning",
+              "type": "string"
+            },
+            {
+              "id": "adc77b68-4d2a-4c09-883e-0b810acc93b6",
+              "name": "maintenance_priority",
+              "value": "high",
+              "type": "string"
+            },
+            {
+              "id": "89789de0-5a77-4812-bac9-a199a0824977",
+              "name": "alert_key",
+              "value": "={{ $('Machine Input').item.json.machine_id + '-' + $json.risk_level + '-' + Math.round($json.failure_probability * 100) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1168,
+        144
+      ],
+      "id": "16de9375-61e0-4758-bf3c-aff6c927ee3a",
+      "name": "HIGH - Maintenance Warning"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8aebb85a-40e5-421e-ba6a-33a532318659",
+              "name": "action",
+              "value": "Immediate maintenance warning",
+              "type": "string"
+            },
+            {
+              "id": "1fdfd8f2-395d-4a1b-9dd7-f09ae6a60f5e",
+              "name": "maintenance_priority",
+              "value": "critical",
+              "type": "string"
+            },
+            {
+              "id": "076383c1-8b1e-4aca-be48-d3e8aafd58bf",
+              "name": "alert_key",
+              "value": "={{ $('Machine Input').item.json.machine_id + '-' + $json.risk_level + '-' + Math.round($json.failure_probability * 100) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1168,
+        288
+      ],
+      "id": "8c7356df-cf03-4b29-ac5e-33d3f1af405a",
+      "name": "CRITICAL - Immediate Warning"
+    },
+    {
+      "parameters": {
+        "sendTo": "maintenance@example.com",
+        "subject": "=CRITICAL MACHINE RISK - {{ Math.round($('CRITICAL - Immediate Warning').first().json.failure_probability * 100) }}%",
+        "message": "=Predictive Maintenance Warning\n\nRisk level: {{ $('CRITICAL - Immediate Warning').first().json.risk_level }}\nFailure probability: {{ Math.round($('CRITICAL - Immediate Warning').first().json.failure_probability * 100) }}%\n\nMachine parameters:\nTorque: {{ $('Machine Input').first().json.torque }} Nm\nTool wear: {{ $('Machine Input').first().json.tool_wear }} min\nRotational speed: {{ $('Machine Input').first().json.rotational_speed }} rpm\nAir temperature: {{ $('Machine Input').first().json.air_temperature }} K\nProcess temperature: {{ $('Machine Input').first().json.process_temperature }} K\n\nAction: {{ $('CRITICAL - Immediate Warning').first().json.action }}\nMaintenance priority: {{ $('CRITICAL - Immediate Warning').first().json.maintenance_priority }}\n\nThis alert was generated automatically by the predictive maintenance prototype.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1712,
+        272
+      ],
+      "id": "50cf6b2c-53fe-49ad-ade7-ac023be19ca4",
+      "name": "Send CRITICAL Alert Email"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f1d8df34-3730-4805-b014-b611691e210b",
+              "leftValue": "={{\n  !$json.last_alert_time ||\n  (Date.now() - new Date($json.last_alert_time).getTime())\n    >= 30 * 60 * 1000\n}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1488,
+        96
+      ],
+      "id": "49da3941-fe2d-4f01-8a15-36da376971bd",
+      "name": "HIGH - Cooldown Expired?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f1d8df34-3730-4805-b014-b611691e210b",
+              "leftValue": "={{\n  !$json.last_alert_time ||\n  (Date.now() - new Date($json.last_alert_time).getTime()) >= 30 * 60 * 1000\n}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1504,
+        288
+      ],
+      "id": "0aa757b2-50ce-4fbd-9f62-00aed0410f28",
+      "name": "CRITICAL - Cooldown Expired?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0f6f7235-8c54-472a-a991-bc1894f62673",
+              "name": "error_type",
+              "value": "ml_api_unavailable",
+              "type": "string"
+            },
+            {
+              "id": "7644fe44-b62a-49c6-a672-75ef96c0953b",
+              "name": "machine_id",
+              "value": "={{$('Machine Input').item.json.machine_id}}",
+              "type": "string"
+            },
+            {
+              "id": "a38922b2-87d0-4ba8-8cbb-146fd1a8fff0",
+              "name": "timestamp",
+              "value": "={{$now}}",
+              "type": "string"
+            },
+            {
+              "id": "2bae16e6-e647-471a-9b0b-f5333a43f182",
+              "name": "action",
+              "value": "Manual system check required",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        592,
+        224
+      ],
+      "id": "1807dc60-979c-4a05-acee-9688c09ddc04",
+      "name": "System Error Context"
+    },
+    {
+      "parameters": {
+        "sendTo": "maintenance@example.com",
+        "subject": "SYSTEM ALERT - Predictive Maintenance API unavailable",
+        "message": "=Predictive Maintenance System Error\n\nMachine ID: {{$json.machine_id}}\nTime: {{$json.timestamp}}\n\nThe machine learning prediction API could not be reached after multiple retry attempts.\nNo failure risk prediction was generated for this machine state.\n\nRequired action: {{$json.action}}\nError type: {{$json.error_type}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        768,
+        224
+      ],
+      "id": "4187cec8-82e0-41b4-988e-f411254dd30d",
+      "name": "Send System Error Email"
+    },
+    {
+      "parameters": {
+        "errorMessage": "SYSTEM ALERT - Predictive Maintenance API unavailable"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        928,
+        224
+      ],
+      "id": "2b40aca7-fc97-4ee5-b9ea-94c378f943eb",
+      "name": "Stop and Error"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-API-HOST.example.com/prediction-history",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "machine_id",
+              "value": "={{ $('Machine Input').first().json.machine_id }}"
+            },
+            {
+              "name": "failure_probability",
+              "value": "={{ $json.failure_probability }}"
+            },
+            {
+              "name": "risk_level",
+              "value": "={{ $json.risk_level }}"
+            },
+            {
+              "name": "prediction",
+              "value": "={{ $json.prediction }}"
+            },
+            {
+              "name": "threshold",
+              "value": "={{ $json.threshold }}"
+            },
+            {
+              "name": "torque",
+              "value": "={{ $('Machine Input').first().json.torque }}"
+            },
+            {
+              "name": "tool_wear",
+              "value": "={{ $('Machine Input').first().json.tool_wear }}"
+            },
+            {
+              "name": "rotational_speed",
+              "value": "={{ $('Machine Input').first().json.rotational_speed }}"
+            },
+            {
+              "name": "model_version",
+              "value": "={{ $json.model_version }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        624,
+        -112
+      ],
+      "id": "ba3712e6-134e-4317-b636-4cdd6d1e495b",
+      "name": "Log Prediction to PostgreSQL",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://YOUR-API-HOST.example.com/alert-state/{{ $('Machine Input').first().json.machine_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1344,
+        112
+      ],
+      "id": "26b24eee-71a4-48f2-a991-684b51ad9d39",
+      "name": "Get Alert State - HIGH"
+    },
+    {
+      "parameters": {
+        "sendTo": "maintenance@example.com",
+        "subject": "=HIGH machine failure risk - {{ Math.round($('HIGH - Maintenance Warning').first().json.failure_probability * 100) }}%",
+        "message": "=Predictive Maintenance Warning\n\nRisk level: {{ $('HIGH - Maintenance Warning').first().json.risk_level }}\nFailure probability: {{ Math.round($('HIGH - Maintenance Warning').first().json.failure_probability * 100) }}%\n\nMachine parameters:\nTorque: {{ $('Machine Input').first().json.torque }} Nm\nTool wear: {{ $('Machine Input').first().json.tool_wear }} min\nRotational speed: {{ $('Machine Input').first().json.rotational_speed }} rpm\nAir temperature: {{ $('Machine Input').first().json.air_temperature }} K\nProcess temperature: {{ $('Machine Input').first().json.process_temperature }} K\n\nAction: {{ $('HIGH - Maintenance Warning').first().json.action }}\nMaintenance priority: {{ $('HIGH - Maintenance Warning').first().json.maintenance_priority }}\n\nThis alert was generated automatically by the predictive maintenance prototype.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1696,
+        80
+      ],
+      "id": "7302d614-3dcb-45c9-930c-5980bc7ab814",
+      "name": "Send HIGH Alert Email"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://YOUR-API-HOST.example.com/alert-state/{{ $('Machine Input').first().json.machine_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "risk_level",
+              "value": "={{ $('HIGH - Maintenance Warning').first().json.risk_level }}"
+            },
+            {
+              "name": "probability",
+              "value": "={{ $('HIGH - Maintenance Warning').first().json.failure_probability }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1920,
+        96
+      ],
+      "id": "74e80e88-7203-4fb6-930f-7e6a2db79788",
+      "name": "Update Alert State - HIGH"
+    },
+    {
+      "parameters": {
+        "url": "https://YOUR-API-HOST.example.com/alert-state/{{ $('Machine Input').first().json.machine_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1344,
+        288
+      ],
+      "id": "bcee8fc7-ccd6-4903-bff2-c95b0947e40a",
+      "name": "Get Alert State - CRITICAL"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://YOUR-API-HOST.example.com/alert-state/{{ $('Machine Input').first().json.machine_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "risk_level",
+              "value": "={{ $('CRITICAL - Immediate Warning').first().json.risk_level }}"
+            },
+            {
+              "name": "probability",
+              "value": "={{ $('CRITICAL - Immediate Warning').first().json.failure_probability }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1920,
+        272
+      ],
+      "id": "687fb978-131b-49c8-b65e-230a5a539bce",
+      "name": "Update Alert State - CRITICAL"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Machine Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Machine Input": {
+      "main": [
+        [
+          {
+            "node": "Predict Failure Risk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Predict Failure Risk": {
+      "main": [
+        [
+          {
+            "node": "Route by Risk Level",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log Prediction to PostgreSQL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "System Error Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Risk Level": {
+      "main": [
+        [
+          {
+            "node": "LOW - Log Only",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "MEDIUM - Monitoring",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HIGH - Maintenance Warning",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "CRITICAL - Immediate Warning",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HIGH - Maintenance Warning": {
+      "main": [
+        [
+          {
+            "node": "Get Alert State - HIGH",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CRITICAL - Immediate Warning": {
+      "main": [
+        [
+          {
+            "node": "Get Alert State - CRITICAL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HIGH - Cooldown Expired?": {
+      "main": [
+        [
+          {
+            "node": "Send HIGH Alert Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CRITICAL - Cooldown Expired?": {
+      "main": [
+        [
+          {
+            "node": "Send CRITICAL Alert Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send CRITICAL Alert Email": {
+      "main": [
+        [
+          {
+            "node": "Update Alert State - CRITICAL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "System Error Context": {
+      "main": [
+        [
+          {
+            "node": "Send System Error Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send System Error Email": {
+      "main": [
+        [
+          {
+            "node": "Stop and Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Alert State - HIGH": {
+      "main": [
+        [
+          {
+            "node": "HIGH - Cooldown Expired?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send HIGH Alert Email": {
+      "main": [
+        [
+          {
+            "node": "Update Alert State - HIGH",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Alert State - CRITICAL": {
+      "main": [
+        [
+          {
+            "node": "CRITICAL - Cooldown Expired?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

@@ -268,3 +268,20 @@ It does not represent:
 
 The current dataset is synthetic and real industrial deployment would require
 new validation, security design, monitoring, and operational ownership.
+
+## System View
+
+![n8n workflow](images/n8n-workflow.png)
+
+The automation layer routes prediction results into different operational
+actions and handles high-risk alerts, cooldown state and API failure.
+
+![Monitoring dashboard](images/dashboard-overview.png)
+
+The monitoring interface displays machine-specific prediction and alert
+history.
+
+![FastAPI interface](images/swagger-api.png)
+
+FastAPI provides the interface between the ML pipeline, automation layer and
+persistent data services.

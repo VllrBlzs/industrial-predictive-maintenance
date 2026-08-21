@@ -276,7 +276,7 @@ new validation, security design, monitoring, and operational ownership.
 The automation layer routes prediction results into different operational
 actions and handles high-risk alerts, cooldown state and API failure.
 
-![Monitoring dashboard](images/dashboard-overview.png)
+![Monitoring dashboard](images/dashboard_overview.png)
 
 The monitoring interface displays machine-specific prediction and alert
 history.

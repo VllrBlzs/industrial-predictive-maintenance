@@ -1,0 +1,27 @@
+{
+  "generated_at_utc": "2026-08-21T21:00:17.238190+00:00",
+  "design_status": "exploratory revision after pilot inference; not preregistered confirmatory evidence",
+  "events_path": "benchmarks/data/scenario_events.csv",
+  "events_sha256": "8678afae96e5ba2766a3aed6a785a6cd7a3f1a52a259d776a3b57c3579fe2fef",
+  "model_path": "models/random_forest_model.joblib",
+  "model_sha256": "703302669c32294e18c72e2123a8caf27b11655797ce4f16c8bc86a3a490cd9c",
+  "model_source_label": "repository model from clean Git HEAD",
+  "engineering_threshold": {
+    "signal": "Process temperature [K] - Air temperature [K]",
+    "operator": "<",
+    "value": 8.6,
+    "unit": "K"
+  },
+  "random_forest_probability_thresholds": [
+    0.4,
+    0.6,
+    0.8
+  ],
+  "saved_probability_decimal_places": 12,
+  "versions": {
+    "scikit_learn": "1.9.0",
+    "pandas": "3.0.5",
+    "numpy": "2.5.1",
+    "joblib": "1.5.3"
+  }
+}

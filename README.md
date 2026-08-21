@@ -16,6 +16,10 @@ The goal of this project is to demonstrate how a machine-learning model can be
 integrated into a broader operational workflow instead of remaining an
 isolated notebook experiment.
 
+The engineering decision is broader than choosing a model: when should a
+complex pattern be handled by ML, when is a transparent physical rule enough,
+and when should poor sensor data be rejected before either method is used?
+
 The system converts machine operating parameters into an automated
 risk-assessment process:
 
@@ -44,6 +48,67 @@ complete path from data to an automated technical action.
 
 ---
 
+## Engineering Benchmark: When Does ML Actually Help?
+
+The existing Random Forest was benchmarked against a simple engineering
+threshold in three controlled conditions. The comparison uses the original
+2,000-row AI4I holdout for mixed failures and 800 simulated sequential events
+for slow drift and isolated sensor noise.
+
+![Machine learning versus engineering rule benchmark](docs/images/ml-vs-rule-benchmark.png)
+
+### Main result
+
+| Scenario | Engineering threshold | Random Forest 0.60 | Engineering decision |
+|---|---|---|---|
+| Mixed-failure holdout | 44.1% recall, 19.2% precision, 126 false positives | 75.0% recall, 77.3% precision, 15 false positives | ML was stronger for heterogeneous patterns |
+| Controlled slow HDF drift | Boundary detected in 20/20 runs | Alerted in 0/20 runs | A known physical limit was handled more directly by the rule |
+| Isolated sensor noise | 60 false alerts | 0 false alerts | Validate the signal before adding model complexity |
+
+The slow-drift ground truth and the engineering rule share the same documented
+8.6 K boundary. The result therefore demonstrates direct rule behaviour, not
+preventive lead time or independent proof that the rule is universally better.
+
+### Random Forest operating-point trade-off
+
+| Method | Recall | Precision | False positives | False negatives |
+|---|---:|---:|---:|---:|
+| Engineering threshold | 44.1% | 19.2% | 126 | 38 |
+| Random Forest 0.40 | 79.4% | 55.1% | 44 | 14 |
+| Random Forest 0.60 | 75.0% | 77.3% | 15 | 17 |
+| Random Forest 0.80 | 64.7% | 89.8% | 5 | 24 |
+
+The probability threshold is an operating decision, not a universal constant.
+A false positive can create unnecessary inspection and alert fatigue, while a
+false negative can leave a failure risk undetected. A real pilot must quantify
+those consequences before selecting the threshold.
+
+### Reproduce the benchmark
+
+Run from the project root with the locked environment:
+
+```powershell
+python benchmarks\generate_scenarios.py
+python benchmarks\evaluate_scenarios.py --model-path models\random_forest_model.joblib --model-source-label "repository model"
+python -m pytest -q tests\test_scenario_generator.py tests\test_scenario_evaluator.py
+```
+
+Supporting material:
+
+- [`benchmarks/scenario_design.md`](benchmarks/scenario_design.md) — assumptions
+  and exploratory design revision;
+- [`benchmarks/results/decision_summary.md`](benchmarks/results/decision_summary.md)
+  — full comparison and limitations;
+- [`benchmarks/results/scenario_metrics.csv`](benchmarks/results/scenario_metrics.csv)
+  — machine-readable metrics;
+- [`benchmarks/next_hypothesis.md`](benchmarks/next_hypothesis.md) — the next
+  testable hypothesis, intentionally not implemented yet.
+
+This benchmark does **not** establish real scrap reduction, preventive lead
+time, production ROI, or industrial validity.
+
+---
+
 ## Main Technologies
 
 The demonstrator currently uses:
@@ -69,7 +134,7 @@ The demonstrator currently uses:
 
 ### Monitoring Dashboard
 
-![Monitoring dashboard](docs/images/dashboard-overview.png)
+![Monitoring dashboard](docs/images/dashboard_overview.png)
 
 ### Automation Workflow
 
@@ -1087,13 +1152,14 @@ python -m pytest -q
 Current automated test suite:
 
 ```text
-21 tests
+31 tests: 21 core-system tests and 10 benchmark tests
 ```
 
 Current status:
 
 ```text
-21 passed
+Core system: 21 passed during technical acceptance
+Benchmark:   10 passed in the locked benchmark environment
 ```
 
 ---
@@ -1135,6 +1201,15 @@ The retrained Random Forest is compared with the stored reference model using
 the same test split.
 
 Prediction probabilities are checked for numerical equivalence.
+
+### Engineering benchmark
+
+- deterministic generation of 2,800 benchmark events;
+- original 2,000-row mixed-failure holdout composition;
+- controlled slow-drift boundary crossing;
+- isolated sensor-noise events;
+- classification and run-level metrics;
+- portable metadata paths without local-directory disclosure.
 
 ---
 
@@ -1229,6 +1304,21 @@ restart cycles.
 ```text
 industrial-predictive-maintenance/
 │
+├── benchmarks/
+│   ├── data/
+│   │   └── scenario_events.csv
+│   ├── results/
+│   │   ├── benchmark_metadata.json
+│   │   ├── decision_summary.md
+│   │   ├── event_predictions.csv
+│   │   ├── failure_mode_metrics.csv
+│   │   ├── run_metrics.csv
+│   │   └── scenario_metrics.csv
+│   ├── evaluate_scenarios.py
+│   ├── generate_scenarios.py
+│   ├── next_hypothesis.md
+│   └── scenario_design.md
+│
 ├── dashboard/
 │   └── app.py
 │
@@ -1237,6 +1327,12 @@ industrial-predictive-maintenance/
 │
 ├── db/
 │   └── init.sql
+│
+├── docs/
+│   ├── images/
+│   │   └── ml-vs-rule-benchmark.png
+│   ├── architecture.md
+│   └── case-study.md
 │
 ├── models/
 │   ├── random_forest_model.joblib
@@ -1257,10 +1353,11 @@ industrial-predictive-maintenance/
 │   └── train.py
 │
 ├── tests/
-│   ├── conftest.py
 │   ├── test_api.py
 │   ├── test_predict.py
-│   └── test_reproducibility.py
+│   ├── test_reproducibility.py
+│   ├── test_scenario_evaluator.py
+│   └── test_scenario_generator.py
 │
 ├── .dockerignore
 ├── .env.example
@@ -1642,16 +1739,17 @@ Completed:
 - cold-start testing;
 - persistence testing;
 - automated tests;
-- technical acceptance testing.
+- technical acceptance testing;
+- engineering-threshold versus Random Forest benchmark;
+- deterministic benchmark data and result generation;
+- benchmark limitations and exploratory design revision documentation.
 
 The next project phase focuses on:
 
-- portfolio presentation;
-- architecture visualization;
-- sanitized workflow documentation;
-- case study;
-- demo video;
-- B2B pilot offer.
+- B2B service definition;
+- problem interviews with industrial prospects;
+- discovery-led pilot scoping;
+- validation with real operational data when available.
 
 ---
 

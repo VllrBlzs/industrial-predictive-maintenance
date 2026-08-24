@@ -1162,6 +1162,12 @@ Core system: 21 passed during technical acceptance
 Benchmark:   10 passed in the locked benchmark environment
 ```
 
+Known warning policy:
+
+- `pytest.ini` filters one upstream `DeprecationWarning` emitted by `joblib==1.5.3` while loading NumPy arrays with `numpy==2.5.1`.
+- The filter is limited to `joblib.numpy_pickle`; all other warnings remain visible.
+- Revalidate or remove the filter whenever either dependency is upgraded.
+
 ---
 
 ## Test Coverage

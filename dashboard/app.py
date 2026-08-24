@@ -279,7 +279,7 @@ def render_dashboard():
             "timestamp",
             ascending=False,
         ),
-        use_container_width=True,
+        width="stretch",
     )
 
 

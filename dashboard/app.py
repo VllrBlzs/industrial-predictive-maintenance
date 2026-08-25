@@ -27,6 +27,21 @@ st.title(
 )
 
 
+def format_utc_timestamp(value):
+    timestamp = pd.to_datetime(
+        value,
+        errors="coerce",
+        utc=True,
+    )
+
+    if pd.isna(timestamp):
+        return "-"
+
+    return timestamp.strftime(
+        "%Y-%m-%d %H:%M"
+    )
+
+
 def api_get(path):
     request = urllib.request.Request(
         f"{API_BASE_URL}{path}",
@@ -206,11 +221,9 @@ def render_dashboard():
         ]
 
         alert_col3.metric(
-            "Last alert",
-            (
-                str(last_alert_time)
-                if last_alert_time
-                else "-"
+            "Last alert (UTC)",
+            format_utc_timestamp(
+                last_alert_time
             ),
         )
 
@@ -252,7 +265,10 @@ def render_dashboard():
     )
 
     st.bar_chart(
-        risk_distribution
+        risk_distribution,
+        x_label="Risk level",
+        y_label="Records",
+        sort=False,
     )
 
     st.subheader(
@@ -272,13 +288,29 @@ def render_dashboard():
         "model_version",
     ]
 
+    display_df = machine_df[
+        display_columns
+    ].sort_values(
+        "timestamp",
+        ascending=False,
+    ).copy()
+
+    display_df[
+        "timestamp"
+    ] = display_df[
+        "timestamp"
+    ].map(
+        format_utc_timestamp
+    )
+
+    display_df = display_df.rename(
+        columns={
+            "timestamp": "timestamp_utc"
+        }
+    )
+
     st.dataframe(
-        machine_df[
-            display_columns
-        ].sort_values(
-            "timestamp",
-            ascending=False,
-        ),
+        display_df,
         width="stretch",
     )
 

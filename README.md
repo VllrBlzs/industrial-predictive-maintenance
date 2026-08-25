@@ -68,7 +68,10 @@ The detailed acceptance checklist is available in
 
 ### Monitoring dashboard
 
-![Monitoring dashboard](docs/images/dashboard_overview.png)
+![Predictive-maintenance dashboard showing a controlled risk progression](docs/images/dashboard_overview.png)
+
+*Controlled portfolio demonstration using model-derived records across all four
+risk bands. These records are not production telemetry.*
 
 ### Engineering benchmark
 

@@ -458,10 +458,12 @@ maintains the HIGH/CRITICAL cooldown state through API calls.
 
 ### Monitoring dashboard
 
-![Monitoring dashboard](images/dashboard_overview.png)
+![Predictive-maintenance dashboard showing a controlled risk progression](images/dashboard_overview.png)
 
 The dashboard reads persisted records through FastAPI and displays
-machine-specific prediction and alert history.
+machine-specific prediction and alert history. The screenshot uses controlled,
+model-derived demonstration records spanning all four risk bands; it does not
+show production telemetry.
 
 ### FastAPI interface
 
@@ -472,6 +474,8 @@ operations.
 
 ### Docker services
 
-![Docker services](images/docker-services.png)
+![Docker Compose runtime panel showing healthy API, dashboard and database services](images/docker-services.png)
 
 The core application runs as three health-aware Compose services on one host.
+The screenshot records a local runtime check in which all three services report
+healthy.

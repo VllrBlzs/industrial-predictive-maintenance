@@ -7,7 +7,6 @@ from benchmarks.evaluate_scenarios import (
 from benchmarks.generate_scenarios import (
     main as generate_main,
 )
-from tkinter.tix import Select
 
 
 PROJECT_ROOT = (

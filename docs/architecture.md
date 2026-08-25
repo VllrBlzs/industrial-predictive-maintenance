@@ -1,287 +1,477 @@
 # System Architecture
 
-## Overview
+## Purpose and scope
 
-This project demonstrates an end-to-end machine-learning and automation
-workflow for industrial failure-risk assessment.
+This document describes the implemented architecture of the industrial
+predictive-maintenance demonstrator. It separates the self-contained local
+application from the optional external automation used during demonstrations.
 
-The system is separated into five main layers:
+The architecture is designed to prove an integration pattern:
 
-1. machine/process input;
-2. machine-learning inference;
-3. automation and risk routing;
-4. persistent storage;
-5. monitoring and alerting.
-
----
-
-## High-Level Architecture
-
-```mermaid
-flowchart TD
-
-    A[Machine Operating Data] --> B[n8n Workflow]
-
-    B --> C[Cloudflare Quick Tunnel]
-
-    C --> D[FastAPI ML Service]
-
-    D --> E[Input Validation]
-    E --> F[Random Forest Pipeline]
-
-    F --> G[Failure Probability]
-    G --> H[Risk Classification]
-
-    H --> I[LOW]
-    H --> J[MEDIUM]
-    H --> K[HIGH]
-    H --> L[CRITICAL]
-
-    G --> M[Prediction History API]
-    M --> N[(PostgreSQL)]
-
-    K --> O[Read Alert State]
-    L --> O
-
-    O --> P{30-minute cooldown expired?}
-
-    P -->|Yes| Q[Send Maintenance Alert]
-    P -->|No| R[Suppress Duplicate Alert]
-
-    Q --> S[Update Alert State]
-    S --> N
-
-    N --> T[FastAPI Read Endpoints]
-    T --> U[Streamlit Dashboard]
-
-    D -. API unavailable .-> V[Retry]
-    V -. retries exhausted .-> W[System Error Alert]
+```text
+validated operating data
+    → explicit decision service
+    → automation and persistence
+    → observable technical action
 ```
 
----
+It is not a production-certified maintenance architecture or a safety-critical
+control system.
 
-## Docker Architecture
+## Architecture principles
+
+The implementation follows five practical boundaries:
+
+1. **Inference is explicit.** `POST /predict` returns a decision but does not
+   silently persist it.
+2. **Persistence stays behind the API.** Neither the dashboard nor n8n connects
+   directly to PostgreSQL.
+3. **Automation is optional.** The Docker stack can run and serve predictions
+   without n8n or an external tunnel.
+4. **State survives workflow executions.** Prediction history and alert
+   cooldown state are stored in PostgreSQL.
+5. **Demonstrator claims remain bounded.** Health checks, API-key protection
+   and test coverage are not presented as production observability or security.
+
+## System context
 
 ```mermaid
 flowchart LR
+    USER[Direct API client]
 
-    subgraph Docker Compose
-        API[FastAPI API]
-        DB[(PostgreSQL)]
-        DASH[Streamlit Dashboard]
+    subgraph EXTERNAL[Optional external demonstration services]
+        N8N[n8n workflow]
+        TUNNEL[Cloudflare Quick Tunnel]
+        MAIL[Email provider]
     end
 
-    DB -->|healthy| API
-    API -->|healthy| DASH
+    subgraph HOST[Local Docker host]
+        subgraph COMPOSE[Docker Compose network]
+            API[FastAPI API<br/>saved Random Forest pipeline]
+            DB[(PostgreSQL)]
+            DASH[Streamlit dashboard]
+            VOL[(postgres_data volume)]
+        end
+    end
 
-    API --> DB
-    DASH --> API
-
-    VOL[(postgres_data volume)] --> DB
+    USER -->|HTTP + X-API-Key| API
+    N8N -->|HTTPS| TUNNEL
+    TUNNEL -->|forward to host port 8000| API
+    N8N -->|notification| MAIL
+    API <--> DB
+    DASH -->|internal HTTP| API
+    VOL --- DB
 ```
 
----
+### Core and optional components
 
-## Prediction Flow
+| Component | Runtime location | Required for local stack | Responsibility |
+|---|---|---:|---|
+| FastAPI | `api` container | Yes | Validation, inference, authentication and data endpoints |
+| Random Forest pipeline | Inside `api` image | Yes | Preprocessing and failure probability |
+| PostgreSQL | `db` container | Yes | Prediction history and alert state |
+| Streamlit | `dashboard` container | Yes | Monitoring through API read endpoints |
+| n8n | External cloud or separate host | No | Orchestration, routing, retries and notifications |
+| Cloudflare Quick Tunnel | Host process | No | Temporary access from n8n Cloud to the local API |
+| Email provider | External | No | HIGH, CRITICAL and system-error notifications |
+
+### Network exposure
+
+| Interface | Exposure |
+|---|---|
+| FastAPI | Published on host port `8000` |
+| Streamlit | Published on host port `8501` |
+| PostgreSQL | Internal Compose network only |
+| n8n | External to the supplied Compose stack |
+
+The dashboard addresses the API through the internal Docker network. The
+database is not published as a host-accessible application service.
+
+## Core Docker architecture
+
+```mermaid
+flowchart LR
+    subgraph COMPOSE[Docker Compose]
+        DB[(db<br/>PostgreSQL)]
+        API[api<br/>FastAPI + model]
+        DASH[dashboard<br/>Streamlit]
+    end
+
+    DB -->|startup health dependency| API
+    API -->|startup health dependency| DASH
+
+    API -->|SQL through psycopg| DB
+    DASH -->|HTTP read endpoints| API
+
+    VOL[(postgres_data)] --- DB
+```
+
+The startup order is health-aware:
 
 ```text
-Machine parameters
-        ↓
-Pydantic validation
-        ↓
-Saved preprocessing pipeline
-        ↓
-Random Forest classifier
-        ↓
-Failure probability
-        ↓
-Risk classification
-        ↓
-Structured API response
+PostgreSQL container healthy
+    → API container starts and becomes healthy
+    → dashboard container starts
 ```
 
-The inference service returns:
+This ordering reduces cold-start races. It does not provide runtime failover,
+automatic database credential repair or production orchestration.
 
-- failure probability;
-- binary prediction;
-- risk level;
-- decision threshold;
-- model version.
+## Prediction flow
 
----
+### Request path
 
-## Automation Flow
+```mermaid
+sequenceDiagram
+    participant C as Client or n8n
+    participant A as FastAPI
+    participant P as Pydantic schema
+    participant M as Saved ML pipeline
 
-n8n receives or generates machine-state input and calls the FastAPI
-prediction endpoint.
+    C->>A: POST /predict + X-API-Key
+    A->>P: Validate schema and configured bounds
+    alt Invalid request
+        P-->>C: 422 validation response
+    else Valid request
+        P->>M: Six model features
+        M-->>A: Failure probability
+        A->>A: Apply threshold and risk bands
+        A-->>C: Probability, prediction, risk, threshold, version
+    end
+```
 
-The response is routed according to risk level.
+The six inputs are:
 
-### LOW
+- product `Type`;
+- air temperature;
+- process temperature;
+- rotational speed;
+- torque;
+- tool wear.
+
+The saved scikit-learn pipeline performs one-hot encoding, numerical scaling
+and Random Forest inference. The API then applies:
 
 ```text
-Prediction
-→ log result
-→ no alert
+binary prediction = failure_probability >= 0.60
 ```
 
-### MEDIUM
+and maps probability to the demonstrator risk bands:
+
+| Probability | Risk level |
+|---:|---|
+| `< 0.30` | LOW |
+| `0.30 – < 0.60` | MEDIUM |
+| `0.60 – < 0.80` | HIGH |
+| `>= 0.80` | CRITICAL |
+
+These bands are application rules, not validated maintenance standards.
+
+### Inference and persistence are separate
+
+`POST /predict` does not write to the database. A caller that needs an audit
+record must explicitly send the accepted result to `POST /prediction-history`.
+
+```mermaid
+sequenceDiagram
+    participant N as n8n or client
+    participant A as FastAPI
+    participant D as PostgreSQL
+
+    N->>A: POST /predict
+    A-->>N: Prediction response
+    N->>A: POST /prediction-history
+    A->>D: INSERT prediction_history
+    D-->>A: Commit
+    A-->>N: 201 logged
+```
+
+This separation allows stateless prediction calls, but it also means a caller
+can receive a prediction without creating an audit record. Production use
+would need an explicit policy for atomicity, delivery guarantees and retries.
+
+## API surface
+
+| Method | Endpoint | API key | Responsibility |
+|---|---|---:|---|
+| `GET` | `/` | No | Basic service status |
+| `GET` | `/health` | No | API process health |
+| `GET` | `/model-info` | No | Model name, version and threshold |
+| `POST` | `/predict` | Yes | Validate and infer |
+| `POST` | `/prediction-history` | Yes | Persist one prediction record |
+| `GET` | `/prediction-history` | Yes | Return recent prediction records |
+| `GET` | `/alert-state/{machine_id}` | Yes | Return one machine alert state |
+| `PUT` | `/alert-state/{machine_id}` | Yes | Upsert machine alert state |
+| `GET` | `/alert-states` | Yes | Return all alert states |
+
+Authentication uses the `X-API-Key` header. The OpenAPI schema documents the
+protected operations and request/response models.
+
+## Automation flow
+
+The supplied n8n export uses controlled machine input and orchestrates several
+API calls. n8n is not bundled into `compose.yaml`.
+
+```mermaid
+flowchart TD
+    INPUT[Machine input] --> PREDICT[POST /predict]
+    PREDICT --> LOG[POST /prediction-history]
+    LOG --> SWITCH{Risk level}
+
+    SWITCH -->|LOW| LOW[Log only]
+    SWITCH -->|MEDIUM| MEDIUM[Monitoring action]
+    SWITCH -->|HIGH| STATE[GET alert state]
+    SWITCH -->|CRITICAL| STATE
+
+    STATE --> COOLDOWN{30-minute cooldown expired?}
+    COOLDOWN -->|No| SUPPRESS[Suppress duplicate notification]
+    COOLDOWN -->|Yes| ALERT[Send maintenance email]
+    ALERT --> UPDATE[PUT alert state]
+
+    PREDICT -. retries exhausted .-> ERROR[System-error notification]
+    ERROR --> STOP[Stop workflow with error]
+```
+
+### Risk routing
+
+| Risk | Workflow action | Email |
+|---|---|---:|
+| LOW | Store result | No |
+| MEDIUM | Store and mark for monitoring | No immediate alert |
+| HIGH | Evaluate cooldown and create maintenance warning | Conditional |
+| CRITICAL | Evaluate cooldown and create immediate warning | Conditional |
+
+### Alert cooldown
+
+The workflow queries persisted state before sending HIGH or CRITICAL alerts:
 
 ```text
-Prediction
-→ log result
-→ monitoring action
+alert allowed when
+    no previous machine alert exists
+    OR current_time - last_alert_time >= 30 minutes
 ```
 
-### HIGH / CRITICAL
+After a successful alert branch, n8n updates the state through the API. Because
+the state is in PostgreSQL, it survives independent workflow executions and
+normal container restarts.
 
-```text
-Prediction
-→ query machine alert state
-→ evaluate 30-minute cooldown
-→ send maintenance email if allowed
-→ update persisted alert state
-```
+The current design stores one latest state per machine. It is not a complete
+notification-delivery ledger and does not prove that an email was received or
+acted upon.
 
----
+### API failure path
 
-## Failure Handling
+The prediction request uses retry behavior. When retries are exhausted, n8n
+routes the execution to a system-error notification and stops the workflow.
+The missing prediction is not interpreted as a healthy or low-risk result.
 
-The ML API request uses retry logic.
-
-If the API remains unavailable after retry attempts:
-
-```text
-API request failure
-        ↓
-error output
-        ↓
-System Error Context
-        ↓
-system notification
-        ↓
-workflow stopped with error
-```
-
-This prevents an API failure from being interpreted as a valid prediction.
-
----
+The sanitized workflow is stored at
+[`n8n/predictive-maintenance_workflow-sanitized.json`](n8n/predictive-maintenance_workflow-sanitized.json).
+Recipient addresses, credentials and temporary endpoints are placeholders.
 
 ## Persistence
 
-PostgreSQL contains two primary logical datasets.
+PostgreSQL initialization is defined in `db/init.sql`. Application access is
+implemented in `src/db.py` with psycopg.
 
-### prediction_history
+### `prediction_history`
 
-Stores the audit trail for model inference:
+Purpose: immutable-style audit history of stored model results.
+
+Stored fields include:
 
 - timestamp;
 - machine ID;
 - failure probability;
 - risk level;
-- prediction;
-- threshold;
-- relevant operating parameters;
+- binary prediction;
+- decision threshold;
+- torque;
+- tool wear;
+- rotational speed;
 - model version.
 
-### alert_state
+Not every model input is currently stored. The table is sufficient for the
+demonstrator dashboard but is not a complete feature-level production audit.
 
-Stores the latest alert state for each machine:
+### `alert_state`
 
-- machine ID;
+Purpose: latest cooldown state for each machine.
+
+Stored fields include:
+
+- machine ID as primary key;
 - last alert timestamp;
 - last risk level;
 - last probability.
 
-The alert state enables cooldown behavior across independent workflow
-executions.
+The API uses an SQL upsert so each machine has one current state.
 
----
+### Volume behavior
 
-## Dashboard Data Flow
-
-The Streamlit dashboard does not connect directly to PostgreSQL.
+The `postgres_data` named volume survives:
 
 ```text
-PostgreSQL
-    ↓
-FastAPI read endpoints
-    ↓
-Streamlit dashboard
+container restart
+docker compose down
+docker compose up
 ```
 
-The dashboard currently retrieves:
+It is deleted by `docker compose down -v`.
 
-```text
-GET /prediction-history
-GET /alert-states
+PostgreSQL initialization variables are only applied when a new data directory
+is created. Changing `POSTGRES_PASSWORD` in `.env` does not update the role
+inside an existing volume. This was explicitly encountered during end-to-end
+testing and must be handled as a credential migration, not mistaken for an API
+or model failure.
+
+## Dashboard data flow
+
+```mermaid
+sequenceDiagram
+    participant S as Streamlit dashboard
+    participant A as FastAPI
+    participant D as PostgreSQL
+
+    loop Every 10 seconds
+        S->>A: GET /prediction-history?limit=1000
+        A->>D: SELECT recent records
+        D-->>A: Prediction rows
+        A-->>S: JSON records
+
+        S->>A: GET /alert-states
+        A->>D: SELECT alert states
+        D-->>A: Alert rows
+        A-->>S: JSON records
+    end
 ```
 
-and refreshes automatically every 10 seconds.
+The dashboard presents:
 
----
+- machine selection;
+- current risk and latest probability;
+- binary prediction;
+- alert state;
+- probability history;
+- risk distribution;
+- prediction-history records.
 
-## External Connectivity
+The dashboard is a monitoring client. It does not train the model, make direct
+SQL calls or own alert state.
 
-During development and demonstration:
+## Health and startup semantics
 
-```text
-n8n Cloud
-    ↓
-Cloudflare Quick Tunnel
-    ↓
-local FastAPI container
-```
+The Compose stack uses health checks to control startup order, but each health
+signal has a limited meaning:
 
-Cloudflare Quick Tunnel provides temporary connectivity only.
+| Health signal | What it proves | What it does not prove |
+|---|---|---|
+| PostgreSQL health | Database process is accepting checks | Application credentials and every query work |
+| FastAPI `/health` | API process responds | PostgreSQL authentication and persistence work |
+| Streamlit health | Dashboard process responds | Downstream API and database calls succeed |
 
-It is not treated as the production deployment architecture.
+This distinction matters. A healthy API can still return `500` from a
+database-backed endpoint if credentials or connectivity are wrong. The
+end-to-end smoke test therefore verifies prediction, persistence, readback and
+dashboard rendering in addition to container health.
 
----
+## Failure and recovery behavior
 
-## Security Boundaries
+| Failure | Current behavior | Recovery boundary |
+|---|---|---|
+| Invalid prediction input | FastAPI returns validation error before inference | Caller corrects request |
+| Missing or wrong API key | Protected operation is rejected | Caller supplies configured key |
+| Prediction API unavailable to n8n | Retries, then system-error branch | Restore endpoint and rerun deliberately |
+| PostgreSQL unavailable | Pure `/predict` may work; persistence/read endpoints fail | Restore database connectivity |
+| Stale database password in retained volume | Database-backed endpoints fail authentication | Migrate role password or intentionally recreate volume |
+| Dashboard unavailable | API and database can continue | Restart dashboard container |
+| Container restart | Named-volume records remain | Compose health ordering restarts clients |
 
-Protected API operations require:
+The system does not currently provide a message queue, dead-letter queue,
+multi-node failover, transactional outbox or automatic replay of failed writes.
 
-```text
-X-API-Key
-```
+## Trust and security boundaries
 
-Secrets are supplied through environment variables.
+### Implemented controls
 
-The real `.env` file is excluded from version control.
+- Protected operations require a shared API key.
+- API-key comparison uses a constant-time comparison.
+- Secrets are supplied through environment variables.
+- `.env` is excluded from Git and Docker build context.
+- PostgreSQL is isolated from host port publication.
+- The dashboard uses the API instead of database credentials.
+- The public n8n export is sanitized.
 
-PostgreSQL is kept inside the Docker network rather than being exposed as a
-public application service.
+### Demonstrator limitations
 
----
+- A shared API key is not user identity, authorization or key rotation.
+- Local host access uses HTTP unless an external TLS layer is added.
+- Cloudflare Quick Tunnel is temporary and not an owned production endpoint.
+- There is no rate limiting, centralized audit service or security monitoring.
+- Email delivery depends on separately configured external credentials.
+- Docker Compose is a single-host deployment, not a high-availability platform.
 
-## Scope
+A production design would require managed secrets, owned TLS termination,
+identity and role-based access, network policy, rate limits, vulnerability and
+dependency management, centralized logging, backup/restore policy and formal
+cybersecurity review.
 
-This architecture demonstrates system integration around an ML model.
+## Verification and observability
 
-It does not represent:
+Current operational evidence includes:
 
-- a production-certified maintenance system;
-- a safety-critical control system;
-- a validated real-factory predictive-maintenance deployment.
+- container health states through `docker compose ps`;
+- service logs through `docker compose logs`;
+- API and dashboard health endpoints;
+- PostgreSQL-backed history shown in the dashboard;
+- 31 automated model, API, reproducibility and benchmark tests;
+- an integrated acceptance checklist in
+  [`../ACCEPTANCE_TEST.md`](../ACCEPTANCE_TEST.md).
 
-The current dataset is synthetic and real industrial deployment would require
-new validation, security design, monitoring, and operational ownership.
+This is adequate for a technical demonstrator. It is not production telemetry:
+there are no centralized metrics, traces, service-level objectives, model-drift
+alerts or long-term outcome monitoring.
 
-## System View
+## Production adaptation gaps
+
+Before a real pilot or deployment, the architecture would need at least:
+
+1. real process and maintenance data with governed labels;
+2. explicit ownership of false alerts and missed failures;
+3. production identity, authorization, secrets and network design;
+4. durable event delivery and idempotent persistence policy;
+5. database backup, restore, migration and retention procedures;
+6. model, feature, service and business-outcome monitoring;
+7. threshold validation against maintenance economics;
+8. controlled rollout with human decision ownership;
+9. documented rollback and incident response;
+10. domain and safety review appropriate to the equipment.
+
+## System views
+
+### n8n workflow
 
 ![n8n workflow](images/n8n-workflow.png)
 
-The automation layer routes prediction results into different operational
-actions and handles high-risk alerts, cooldown state and API failure.
+The optional automation layer routes prediction results, handles retries and
+maintains the HIGH/CRITICAL cooldown state through API calls.
+
+### Monitoring dashboard
 
 ![Monitoring dashboard](images/dashboard_overview.png)
 
-The monitoring interface displays machine-specific prediction and alert
-history.
+The dashboard reads persisted records through FastAPI and displays
+machine-specific prediction and alert history.
+
+### FastAPI interface
 
 ![FastAPI interface](images/swagger-api.png)
 
-FastAPI provides the interface between the ML pipeline, automation layer and
-persistent data services.
+OpenAPI exposes the service contract, validation schemas and protected
+operations.
+
+### Docker services
+
+![Docker services](images/docker-services.png)
+
+The core application runs as three health-aware Compose services on one host.

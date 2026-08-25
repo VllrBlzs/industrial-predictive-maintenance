@@ -2,90 +2,47 @@ from pathlib import Path
 
 import joblib
 import numpy as np
-import pandas as pd
+from sklearn.model_selection import train_test_split
 
-from sklearn.model_selection import (
-    train_test_split
-)
+from src.train import build_model, load_data
 
 
-PROJECT_ROOT = (
-    Path(__file__)
-    .resolve()
-    .parent
-    .parent
-)
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
-FEATURES = [
-    "Type",
-    "Air temperature [K]",
-    "Process temperature [K]",
-    "Rotational speed [rpm]",
-    "Torque [Nm]",
-    "Tool wear [min]",
-]
+def test_training_pipeline_reproduces_reference_predictions():
+    X, y = load_data()
 
-
-def test_retrained_model_matches_original():
-
-    data_path = (
-        PROJECT_ROOT
-        / "data"
-        / "ai4i2020.csv"
+    X_train, X_test, y_train, _ = train_test_split(
+        X,
+        y,
+        test_size=0.20,
+        stratify=y,
+        random_state=42,
     )
 
-    old_model_path = (
+    reference_model = joblib.load(
         PROJECT_ROOT
         / "models"
         / "random_forest_model.joblib"
     )
 
-    new_model_path = (
-        PROJECT_ROOT
-        / "models"
-        / "random_forest_model_retrained.joblib"
+    retrained_model = build_model()
+    retrained_model.fit(
+        X_train,
+        y_train,
     )
 
-    df = pd.read_csv(
-        data_path
+    reference_probability = (
+        reference_model.predict_proba(X_test)[:, 1]
+    )
+    retrained_probability = (
+        retrained_model.predict_proba(X_test)[:, 1]
     )
 
-    X = df[FEATURES]
-
-    y = df[
-        "Machine failure"
-    ]
-
-    _, X_test, _, _ = (
-        train_test_split(
-            X,
-            y,
-            test_size=0.20,
-            stratify=y,
-            random_state=42,
-        )
-    )
-
-    old_model = joblib.load(
-        old_model_path
-    )
-
-    new_model = joblib.load(
-        new_model_path
-    )
-
-    old_probability = (
-        old_model
-        .predict_proba(X_test)[:, 1]
-    )
-
-    new_probability = (
-        new_model
-        .predict_proba(X_test)[:, 1]
-    )
-
-    assert np.allclose(
-        old_probability,
-        new_probability
+    np.testing.assert_allclose(
+        reference_probability,
+        retrained_probability,
+        rtol=1e-12,
+        atol=1e-12,
     )

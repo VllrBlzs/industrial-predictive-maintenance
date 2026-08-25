@@ -1,11 +1,29 @@
-﻿.env
+.env
+.env.*
+
 .git
 .gitignore
 
+.venv/
+venv/
 __pycache__/
 .pytest_cache/
-*.pyc
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.py[cod]
 
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+*.log
+*.tmp
+*.bak
+
+benchmarks/
+data/
+docs/
 notebooks/
 tests/
 

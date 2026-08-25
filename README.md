@@ -7,6 +7,11 @@ for industrial failure-risk assessment.
 > **Important:** This project uses the public synthetic AI4I 2020 Predictive
 > Maintenance dataset. It is a technical demonstrator and is not presented as
 > a production-validated predictive-maintenance system.
+>
+> Dataset source: [UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/601/ai4i),
+> licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+> See [DATA_LICENSE.md](DATA_LICENSE.md) for attribution and derived-artifact
+> details.
 
 ---
 
@@ -334,14 +339,17 @@ The production inference file currently used by the API is:
 models/random_forest_model.joblib
 ```
 
-The training script can regenerate the model as:
+The training script writes a local retraining artifact to:
 
 ```text
 models/random_forest_model_retrained.joblib
 ```
 
-An automated reproducibility test verifies that the retrained model produces
-the same prediction probabilities as the stored reference model.
+This generated artifact is ignored by Git.
+
+The automated reproducibility test retrains the complete pipeline in memory
+and verifies that it produces the same prediction probabilities as the stored
+reference model.
 
 ---
 
@@ -428,6 +436,9 @@ Generated files:
 models/random_forest_model_retrained.joblib
 models/training_report.json
 ```
+
+The retrained model is a local verification artifact and is ignored by Git.
+The training report remains versioned as reproducibility evidence.
 
 ---
 
@@ -1342,7 +1353,6 @@ industrial-predictive-maintenance/
 │
 ├── models/
 │   ├── random_forest_model.joblib
-│   ├── random_forest_model_retrained.joblib
 │   └── training_report.json
 │
 ├── notebooks/
@@ -1756,6 +1766,19 @@ The next project phase focuses on:
 - problem interviews with industrial prospects;
 - discovery-led pilot scoping;
 - validation with real operational data when available.
+
+---
+
+# Licensing
+
+Original project code and documentation are available under the
+[MIT License](LICENSE).
+
+The included AI4I dataset and dataset-derived artifacts require the attribution
+documented in [DATA_LICENSE.md](DATA_LICENSE.md).
+
+Third-party dependencies remain under their respective licenses; see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ---
 

@@ -1,10 +1,21 @@
 # Secrets
 .env
+.env.*
+!.env.example
 
-# Python cache
+# Python cache and tooling
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
 
 # IDE / OS
 .vscode/
@@ -12,21 +23,30 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# Local installers / tools
+# Logs and build artifacts
+*.log
+build/
+dist/
+*.egg-info/
+*.tmp
+*.bak
+*.db
+*.sqlite
+*.sqlite3
+
+# Local installers and archives
 *.msi
 *.msix
 *.exe
-
-# Downloaded archives
 *.zip
 
-# Local / temporary duplicate files
-*.tmp
-
-# Local environment
+# Local environments
 .venv/
 venv/
 
-# n8n raw exports with local credentials / personal configuration
+# Locally generated training artifact
+models/random_forest_model_retrained.joblib
+
+# Raw n8n exports with credentials or personal configuration
 Predictive Maintenance ML Workflow.json
 My workflow.json

@@ -366,7 +366,7 @@
     },
     {
       "parameters": {
-        "sendTo": "maintenance@example.com",
+        "sendTo": "RECIPIENT_EMAIL_PLACEHOLDER",
         "subject": "=CRITICAL MACHINE RISK - {{ Math.round($('CRITICAL - Immediate Warning').first().json.failure_probability * 100) }}%",
         "message": "=Predictive Maintenance Warning\n\nRisk level: {{ $('CRITICAL - Immediate Warning').first().json.risk_level }}\nFailure probability: {{ Math.round($('CRITICAL - Immediate Warning').first().json.failure_probability * 100) }}%\n\nMachine parameters:\nTorque: {{ $('Machine Input').first().json.torque }} Nm\nTool wear: {{ $('Machine Input').first().json.tool_wear }} min\nRotational speed: {{ $('Machine Input').first().json.rotational_speed }} rpm\nAir temperature: {{ $('Machine Input').first().json.air_temperature }} K\nProcess temperature: {{ $('Machine Input').first().json.process_temperature }} K\n\nAction: {{ $('CRITICAL - Immediate Warning').first().json.action }}\nMaintenance priority: {{ $('CRITICAL - Immediate Warning').first().json.maintenance_priority }}\n\nThis alert was generated automatically by the predictive maintenance prototype.",
         "options": {}
@@ -491,7 +491,7 @@
     },
     {
       "parameters": {
-        "sendTo": "maintenance@example.com",
+        "sendTo": "RECIPIENT_EMAIL_PLACEHOLDER",
         "subject": "SYSTEM ALERT - Predictive Maintenance API unavailable",
         "message": "=Predictive Maintenance System Error\n\nMachine ID: {{$json.machine_id}}\nTime: {{$json.timestamp}}\n\nThe machine learning prediction API could not be reached after multiple retry attempts.\nNo failure risk prediction was generated for this machine state.\n\nRequired action: {{$json.action}}\nError type: {{$json.error_type}}",
         "options": {}
@@ -597,7 +597,7 @@
     },
     {
       "parameters": {
-        "sendTo": "maintenance@example.com",
+        "sendTo": "RECIPIENT_EMAIL_PLACEHOLDER",
         "subject": "=HIGH machine failure risk - {{ Math.round($('HIGH - Maintenance Warning').first().json.failure_probability * 100) }}%",
         "message": "=Predictive Maintenance Warning\n\nRisk level: {{ $('HIGH - Maintenance Warning').first().json.risk_level }}\nFailure probability: {{ Math.round($('HIGH - Maintenance Warning').first().json.failure_probability * 100) }}%\n\nMachine parameters:\nTorque: {{ $('Machine Input').first().json.torque }} Nm\nTool wear: {{ $('Machine Input').first().json.tool_wear }} min\nRotational speed: {{ $('Machine Input').first().json.rotational_speed }} rpm\nAir temperature: {{ $('Machine Input').first().json.air_temperature }} K\nProcess temperature: {{ $('Machine Input').first().json.process_temperature }} K\n\nAction: {{ $('HIGH - Maintenance Warning').first().json.action }}\nMaintenance priority: {{ $('HIGH - Maintenance Warning').first().json.maintenance_priority }}\n\nThis alert was generated automatically by the predictive maintenance prototype.",
         "options": {}

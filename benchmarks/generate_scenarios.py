@@ -370,7 +370,11 @@ def main() -> None:
     )
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    data.to_csv(args.output, index=False)
+    data.to_csv(
+        args.output,
+        index=False,
+        lineterminator="\n",
+    )
 
     print(f"Generated events: {len(data)}")
     print(data.groupby("scenario_type").size().to_string())

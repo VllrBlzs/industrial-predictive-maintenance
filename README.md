@@ -53,7 +53,7 @@ PostgreSQL · psycopg · Streamlit · n8n · Docker Compose · pytest
 
 | Evidence | Result |
 |---|---|
-| Automated regression suite | `31 passed` |
+| Automated regression suite | `32 passed` |
 | Docker end-to-end check | API, dashboard and PostgreSQL healthy |
 | Prediction smoke test | Authenticated prediction returned a structured result |
 | Persistence smoke test | Prediction stored and read back through the API |
@@ -485,7 +485,7 @@ python -m pytest -ra --tb=short --cache-clear
 Accepted baseline:
 
 ```text
-31 passed
+32 passed
 ```
 
 Coverage includes:

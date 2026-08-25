@@ -1,0 +1,5 @@
+# Keep versioned benchmark artifacts byte-stable across operating systems.
+benchmarks/data/*.csv text eol=lf
+benchmarks/results/*.csv text eol=lf
+benchmarks/results/*.json text eol=lf
+benchmarks/results/*.md text eol=lf

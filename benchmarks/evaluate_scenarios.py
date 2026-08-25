@@ -460,28 +460,35 @@ def main() -> None:
     predictions.to_csv(
         args.output_dir / "event_predictions.csv",
         index=False,
+        lineterminator="\n",
     )
     scenario_metrics.to_csv(
         args.output_dir / "scenario_metrics.csv",
         index=False,
+        lineterminator="\n",
     )
     run_metrics.to_csv(
         args.output_dir / "run_metrics.csv",
         index=False,
+        lineterminator="\n",
     )
     failure_mode_metrics.to_csv(
         args.output_dir / "failure_mode_metrics.csv",
         index=False,
+        lineterminator="\n",
     )
     with (args.output_dir / "benchmark_metadata.json").open(
         "w",
         encoding="utf-8",
+        newline="\n",
     ) as file_handle:
         json.dump(metadata, file_handle, indent=2)
         file_handle.write("\n")
+
     (args.output_dir / "decision_summary.md").write_text(
         decision_summary,
         encoding="utf-8",
+        newline="\n",
     )
 
     print(f"Evaluated events: {len(predictions)}")
